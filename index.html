@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pouch Cost Calculator</title>
+<style>
+  :root { --ink:#14213d; --accent:#e85d04; --soft:#f4f1ea; --line:#d9d3c7; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--soft); color:var(--ink); }
+  header { padding:40px 24px 16px; max-width:960px; margin:auto; }
+  h1 { margin:0 0 6px; font-size:2.2rem; letter-spacing:-.02em; }
+  header p { margin:0; opacity:.75; }
+  main { max-width:960px; margin:auto; padding:16px 24px 48px; display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+  @media (max-width:760px){ main { grid-template-columns:1fr; } }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:22px; }
+  label { display:block; font-size:.85rem; font-weight:600; margin:14px 0 6px; }
+  input, select { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font-size:1rem; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .big { font-size:2.6rem; font-weight:800; color:var(--accent); margin:4px 0; }
+  table { width:100%; border-collapse:collapse; margin-top:14px; font-size:.92rem; }
+  td { padding:8px 0; border-bottom:1px solid var(--line); }
+  td:last-child { text-align:right; font-variant-numeric:tabular-nums; }
+  .note { font-size:.8rem; opacity:.6; margin-top:16px; }
+  footer { text-align:center; padding:24px; font-size:.8rem; opacity:.6; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Pouch Cost Calculator</h1>
+  <p>Rough per-unit cost estimate for flexible packaging pouches, by size, structure and order quantity.</p>
+</header>
+<main>
+  <section class="card">
+    <label>Pouch style</label>
+    <select id="style">
+      <option value="1">Three-side seal</option>
+      <option value="1.15" selected>Stand-up pouch</option>
+      <option value="1.3">Flat-bottom pouch</option>
+      <option value="1.45">Spout pouch</option>
+    </select>
+    <div class="row">
+      <div><label>Width (mm)</label><input id="w" type="number" value="160"></div>
+      <div><label>Height (mm)</label><input id="h" type="number" value="230"></div>
+    </div>
+    <label>Material structure</label>
+    <select id="mat">
+      <option value="0.9">PET / PE (basic)</option>
+      <option value="1.2" selected>PET / AL / PE (high barrier)</option>
+      <option value="1.1">Kraft paper / PE</option>
+      <option value="1.35">Mono-PE (recyclable)</option>
+    </select>
+    <label>Print colours</label>
+    <input id="colors" type="number" value="6" min="1" max="10">
+    <label>Order quantity (pcs)</label>
+    <input id="qty" type="number" value="20000" step="1000">
+    <label>Add zipper</label>
+    <select id="zip"><option value="0">No</option><option value="0.012" selected>Yes</option></select>
+  </section>
+  <section class="card">
+    <div>Estimated unit price</div>
+    <div class="big" id="unit">-</div>
+    <div id="total" style="font-weight:600"></div>
+    <table id="breakdown"></table>
+    <p class="note">Illustrative figures only (USD). Real quotes depend on film prices, thickness, finishing and freight.</p>
+  </section>
+</main>
+<footer>Built with plain HTML, CSS and JavaScript.</footer>
+<script>
+const $ = id => document.getElementById(id);
+const fmt = n => "$" + n.toFixed(4);
+function calc() {
+  const area = (+$('w').value * +$('h').value * 2) / 1e6;       // m², both faces
+  const film = area * 0.22 * +$('mat').value;                     // material cost
+  const conv = 0.018 * +$('style').value;                         // converting
+  const zip  = +$('zip').value;
+  const qty  = Math.max(1000, +$('qty').value);
+  const plates = +$('colors').value * 120;                        // one-off plate cost
+  const setup  = plates / qty;
+  const scale  = qty >= 100000 ? 0.85 : qty >= 50000 ? 0.92 : qty >= 20000 ? 1 : 1.15;
+  const unit = (film + conv + zip) * scale + setup;
+  $('unit').textContent = fmt(unit);
+  $('total').textContent = "Order total ≈ $" + Math.round(unit * qty).toLocaleString();
+  $('breakdown').innerHTML = [
+    ["Film material", film * scale], ["Converting", conv * scale],
+    ["Zipper", zip * scale], ["Plates / setup (per pc)", setup]
+  ].map(([k,v]) => `<tr><td>${k}</td><td>${fmt(v)}</td></tr>`).join("");
+}
+document.querySelectorAll('input,select').forEach(el => el.addEventListener('input', calc));
+calc();
+</script>
+</body>
+</html>
